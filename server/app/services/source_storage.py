@@ -34,6 +34,8 @@ class TemporaryFilesMiddleware:
             return await self.app(scope, receive, send)
         files = []
         from app.core.render_security import seal_authorized
+        from app.core.ai_consent import approved_payload
+        ai_token = approved_payload.set(None)
         seal_token = seal_authorized.set(False)
         token = request_files.set(files)
         try:
@@ -43,6 +45,7 @@ class TemporaryFilesMiddleware:
                 path.unlink(missing_ok=True)
             request_files.reset(token)
             seal_authorized.reset(seal_token)
+            approved_payload.reset(ai_token)
 
 
 def persist(db, path, user_id):

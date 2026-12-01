@@ -128,6 +128,8 @@ def _write_after_colon(paragraph, value: str):
 
 def fill_uploaded_docx(source_path: Path, fields: list[dict], values: dict) -> DocxDocument:
     """원본 양식을 그대로 두고, 분석된 입력 위치에만 값을 채운다."""
+    from app.services.upload_validation import validate_upload
+    validate_upload(source_path.read_bytes(), 'docx', max_file=settings.MAX_UPLOAD_MB * 1024 * 1024)
     doc = DocxDocument(str(source_path))
     for f in fields:
         key, loc = f.get("field_key"), f.get("location") or {}

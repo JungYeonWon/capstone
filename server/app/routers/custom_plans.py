@@ -4,9 +4,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import get_current_user, throttle
+from app.core.security import get_current_user
 from app.models import AuditLog, Document, Template, User
 from app.routers.contracts import get_owned
 from app.routers.templates import visible_templates
@@ -62,14 +61,8 @@ def transmission(contract_id:int,body:ProposeIn,user:User=Depends(get_current_us
 @router.post('/{contract_id}/custom-plan/propose')
 def propose(contract_id:int,body:ProposeIn,request:Request,user:User=Depends(get_current_user),db:Session=Depends(get_db)):
     contract=get_owned(db,user,contract_id)
-    if body.use_ai:
-        if not settings.ai_enabled:
-            raise HTTPException(503,'외부 AI가 연결되어 있지 않습니다. 로컬 구성 제안을 사용하세요.')
-        if body.consent_digest!=plans.transfer(body.request,body.document_type,body.title,body.purpose)['consent_digest']:
-            raise HTTPException(400,'전송할 내용을 확인하고 외부 AI 사용에 동의하세요.')
-        throttle(db,request,'custom-plan-ai',str(user.id))
-        db.add(AuditLog(user_id=user.id,action='ai_send',detail='맞춤 양식 구성: 동의한 마스킹 제목·목적·요청과 해당 구성 정보만 전송. 회사·계약·인감 제외.'))
-        db.commit()
+    from app.routers.document_workflow import authorize_ai
+    authorize_ai(db,user,request,body,plans.transfer(body.request,body.document_type,body.title,body.purpose),'custom-plan-ai')
     layout,mode=plans.propose(body.request,body.use_ai,body.document_type,body.title,body.purpose)
     return {'layout':layout.model_dump(),'mode':mode,'matches':matches(db,user,contract,body.project_code,body.document_type,layout.title),
             'warning':'AI 구성을 검증하지 못해 직접 편집할 기본 구성으로 대체했습니다.' if mode=='rule_fallback' else ''}

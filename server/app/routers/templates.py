@@ -279,6 +279,9 @@ async def upload_template(file: UploadFile = File(...), organization_library: bo
     if len(data) > settings.MAX_UPLOAD_MB * 1024 * 1024:
         raise HTTPException(400, f"파일은 {settings.MAX_UPLOAD_MB}MB 이하여야 합니다.")
 
+    from app.services.upload_validation import validate_upload
+    validate_upload(data, ext, max_file=settings.MAX_UPLOAD_MB * 1024 * 1024)
+
     user_dir = settings.UPLOAD_DIR / str(user.id)
     user_dir.mkdir(parents=True, exist_ok=True)
     path = user_dir / f"{uuid.uuid4().hex}.{ext}"

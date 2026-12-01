@@ -13,8 +13,8 @@ from app.models import AuditLog, Contract, Document, User
 from app.routers.company import get_or_create_company
 from app.routers.templates import get_visible
 from app.schemas import ContractIn, DocumentCreate, MailIn
-from app.services import ai, renderer
-from app.services.documents import auto_values, build_native, build_pdf, review_text, safe_filename, sync_contract_values, to_out, uses_default_seal
+from app.services import renderer
+from app.services.documents import auto_values, build_native, build_pdf, safe_filename, sync_contract_values, to_out, uses_default_seal
 from app.services.mailer import send_mail
 from app.services.library import recommendation, scope
 from app.services.validator import validate
@@ -118,6 +118,8 @@ def validate_contract(contract_id: int, with_ai: bool = False, user: User = Depe
     """AI 검토(누락·오류·서류 간 불일치). 규칙 검증 + (선택) LLM 문장 검토."""
     c = get_owned(db, user, contract_id)
     docs = sorted(c.documents, key=lambda d: d.id)
+    if with_ai:
+        raise HTTPException(400, 'AI 문장 검토는 전송 미리보기와 동의 후 실행하세요.')
     master = base_values(get_or_create_company(db, user), c)
     result = validate(docs, master)
     from app.models import WorkspaceState
@@ -148,12 +150,6 @@ def validate_contract(contract_id: int, with_ai: bool = False, user: User = Depe
     outstanding={'검토 필요 문구','표 빈칸','임시 저장 미반영','체크리스트 미완료','안내문 재분석 필요'}
     result['summary']['ready_for_submission']=bool(docs) and errors==0 and not any(i['type'] in outstanding for i in result['issues'])
     result["ai_comments"] = []
-    if with_ai:
-        for d in docs:
-            comments = ai.review_text(d.title, review_text(d))
-            if comments:
-                result["ai_comments"].append({"document_id": d.id, "title": d.title, "comments": comments})
-        db.add(AuditLog(user_id=user.id, action="ai_send", detail=f"문장 검토 {len(docs)}건 (계약 {c.id}, 마스킹 후 전송)"))
     for d in docs:
         has_error = any(d.id in i["document_ids"] and (i["severity"] == "error" or i['type'] in outstanding) for i in result["issues"])
         d.status = "draft" if has_error else "reviewed"

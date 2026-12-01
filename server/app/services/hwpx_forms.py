@@ -13,6 +13,9 @@ PLACEHOLDER = re.compile(r'\{\{\s*([^{}\n]{1,40}?)\s*\}\}')
 
 
 def _read(source):
+    from app.services.upload_validation import validate_upload
+    data = source if isinstance(source, bytes) else Path(source).read_bytes()
+    validate_upload(data, 'hwpx', max_file=20 * 1024 * 1024)
     with ZipFile(BytesIO(source) if isinstance(source, bytes) else source) as archive:
         entries = archive.infolist()
         if len(entries) > 3000 or sum(entry.file_size for entry in entries) > 100 * 1024 * 1024:

@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from app.core.config import settings
+from app.core.ai_consent import authorize_payload
 from app.services.ai import _chat_json
 from app.services.custom_plans import PlanLayout, local_layout
 
@@ -14,6 +15,7 @@ class StructuredProposalTests(unittest.TestCase):
         client.beta.chat.completions.parse.return_value = SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(parsed=layout))])
         with patch.object(settings, 'OPENAI_API_KEY', 'fictional'), patch('app.services.ai._client', return_value=client):
+            authorize_payload('fictional request')
             result = _chat_json('system', 'fictional request', response_model=PlanLayout)
         self.assertEqual(result, layout.model_dump())
         self.assertIs(client.beta.chat.completions.parse.call_args.kwargs['response_format'], PlanLayout)
@@ -24,4 +26,5 @@ class StructuredProposalTests(unittest.TestCase):
         client.beta.chat.completions.parse.return_value = SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(parsed=None))])
         with patch.object(settings, 'OPENAI_API_KEY', 'fictional'), patch('app.services.ai._client', return_value=client):
+            authorize_payload('fictional request')
             self.assertIsNone(_chat_json('system', 'fictional request', response_model=PlanLayout))

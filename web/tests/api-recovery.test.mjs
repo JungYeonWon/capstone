@@ -9,6 +9,27 @@ const compiled = ts.transpileModule(fs.readFileSync(new URL("../src/lib/api.ts",
 let sequence = 0;
 const freshClient = () => import("data:text/javascript;base64," + Buffer.from(compiled + "\n// instance " + ++sequence).toString("base64"));
 
+test("explicit consent requests deduplicate only the same payload while in flight", async () => {
+  const original = globalThis.fetch;
+  let calls = 0;
+  let release;
+  const barrier = new Promise(resolve => { release = resolve; });
+  globalThis.fetch = async url => {
+    if (String(url).endsWith("/auth/csrf")) return Response.json({ csrf_token: "fictional" });
+    calls++; await barrier; return Response.json({ value: "proposal" });
+  };
+  try {
+    const { api } = await freshClient();
+    const body = { operation: "summary", target_id: 1, use_ai: true, consent_digest: "first" };
+    const one = api.post("/ai-tools/run", body);
+    const two = api.post("/ai-tools/run", body);
+    const changed = api.post("/ai-tools/run", { ...body, consent_digest: "changed" });
+    assert.equal(one, two); assert.notEqual(one, changed);
+    release(); await Promise.all([one, two, changed]); assert.equal(calls, 2);
+    await api.post("/ai-tools/run", body); assert.equal(calls, 3);
+  } finally { globalThis.fetch = original; }
+});
+
 test("concurrent identical AI requests share one call and a failed request can be retried", async () => {
   const original = globalThis.fetch;
   let calls = 0;

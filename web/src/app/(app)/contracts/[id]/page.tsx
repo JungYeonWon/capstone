@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, fmtDate, won } from "@/lib/api";
 import { useStandardFields } from "@/lib/hooks";
 import type { Contract, Doc, ValidationResult } from "@/lib/types";
+import AiConsentAction from "@/components/AiConsentAction";
 import ContractForm from "@/components/ContractForm";
 import { Badge, Button, Card, CardHeader, Empty, ErrorText, FlowSteps, Loading, Modal, PageHeader } from "@/components/ui";
 import AddDocumentPanel from "@/components/workspace/AddDocumentPanel";
@@ -21,7 +22,6 @@ export default function ContractWorkspace() {
   const [contract, setContract] = useState<Contract | null>(null);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [result, setResult] = useState<ValidationResult | null>(null);
-  const [withAi, setWithAi] = useState(false);
   const [validating, setValidating] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -56,7 +56,7 @@ export default function ContractWorkspace() {
   const runValidate = async () => {
     setValidating(true);
     try {
-      setResult(await api.post<ValidationResult>(`/contracts/${cid}/validate?with_ai=${withAi}`));
+      setResult(await api.post<ValidationResult>(`/contracts/${cid}/validate`));
       loadDocs();
     } catch (e) {
       setError((e as Error).message);
@@ -186,16 +186,10 @@ export default function ContractWorkspace() {
           <Card>
             <CardHeader title="검토 · 제출" />
             <div className="space-y-3 p-4">
-              <label className="flex items-start gap-2 text-sm">
-                <input type="checkbox" className="mt-1" checked={withAi} onChange={(e) => setWithAi(e.target.checked)} />
-                <span>
-                  AI 문장 검토 포함
-                  <span className="block text-xs text-muted">마스킹 후 필요한 텍스트만 전송 (API 키 설정 시)</span>
-                </span>
-              </label>
               <Button className="w-full" onClick={runValidate} loading={validating}>
                 제출 전 통합 점검 실행
               </Button>
+              <AiConsentAction<{ ai_comments: ValidationResult["ai_comments"]; ai_used: boolean }> key={JSON.stringify(docs.map(d => [d.id, d.updated_at]))} tool={{ operation: "review", target_id: cid }} label="AI 문장 검토 · 전송 확인" disabled={!result || validating} onResult={r => { setResult(previous => previous ? { ...previous, ai_comments: r.ai_comments } : previous); setError(r.ai_used ? "" : "AI 응답을 받지 못했습니다. 전송 내용을 확인한 뒤 다시 시도하세요."); }} />
               <div className="grid grid-cols-2 gap-2">
                 <Button variant="secondary" onClick={() => exportZip("native")} loading={exporting} disabled={docs.length === 0}>
                   원본 ZIP

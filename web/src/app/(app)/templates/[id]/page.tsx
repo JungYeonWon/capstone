@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { useStandardFields } from "@/lib/hooks";
 import type { LibraryMetadata, Template, TemplateField } from "@/lib/types";
 import CustomTemplateDetails from "@/components/CustomTemplateDetails";
+import AiConsentAction from "@/components/AiConsentAction";
 import MappingEditor from "@/components/MappingEditor";
 import LibraryMetadataEditor, { metadataPayload } from "@/components/LibraryMetadataEditor";
 import { PastNoticeBadge } from "@/components/TemplateExtras";
@@ -72,6 +73,7 @@ export default function TemplateDetailPage() {
     </Card>
     <Card>
       <CardHeader title="입력 칸 매핑" desc="고정 문구는 원본에 유지하고 입력 칸만 표준 필드에 연결합니다." />
+      {editable && <div className="mb-3"><AiConsentAction<{ fields: TemplateField[]; ai_used: boolean }> key={id} tool={{ operation: "mapping", target_id: Number(id) }} label="AI 입력 칸 매핑 제안" disabled={dirty || busy} onResult={r => { setFields(r.fields); setChecks({ mapping_checked: false, output_checked: false, rights_checked: false }); setMessage(r.ai_used ? "AI 매핑 제안입니다. 연결을 확인한 후 저장하세요." : "AI 응답을 받지 못해 사전 기준으로 제안했습니다."); }} /><p className="mt-1 text-xs text-muted">저장한 입력 칸을 대상으로 제안합니다. 수정 중이면 먼저 저장하세요.</p></div>}
       {editable ? <MappingEditor fields={fields} standard={standard} onChange={v => { setFields(v); setChecks({ mapping_checked: false, output_checked: false, rights_checked: false }); }} /> :
         <div className="flex flex-wrap gap-2 p-5">{fields.map((f, i) => <Badge key={i}>{f.label}</Badge>)}</div>}
       <div className="flex flex-wrap justify-end gap-3 border-t border-line p-5">

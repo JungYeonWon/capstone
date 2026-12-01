@@ -26,12 +26,15 @@ def custom_doc(db,user,document_id):
 
 
 def authorize_ai(db,user,request,body,preview,purpose):
+    from app.core.ai_consent import approved_payload, authorize_payload
+    approved_payload.set(None)
     if not body.use_ai:return
     if not settings.ai_enabled:raise HTTPException(503,'외부 AI가 연결되지 않았습니다. 로컬 제안을 사용할 수 있습니다.')
     if body.consent_digest!=preview['consent_digest']:raise HTTPException(400,'변경된 전송 내용을 다시 확인하고 동의하세요.')
     throttle(db,request,purpose,str(user.id))
-    db.add(AuditLog(user_id=user.id,action='ai_send',detail=purpose+': 사용자가 확인한 마스킹 전송 내용만 사용'))
+    db.add(AuditLog(user_id=user.id,action='ai_send',detail=f"{purpose}; sha256:{preview['consent_digest']}; chars:{len(preview['payload_preview'])}"))
     db.commit()
+    authorize_payload(preview['payload_preview'])
 
 
 @router.post('/documents/{document_id}/draft/preview')

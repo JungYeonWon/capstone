@@ -8,6 +8,7 @@ import { useQueryParam, useStandardFields } from "@/lib/hooks";
 import { useUnsavedChanges } from "@/lib/useUnsavedChanges";
 import type { Doc, Template } from "@/lib/types";
 import { Badge, Button, Card, CardHeader, ErrorText, Field, Input, Loading, PageHeader, Textarea } from "@/components/ui";
+import AiConsentAction from "@/components/AiConsentAction";
 import TableFieldEditor from "@/components/TableFieldEditor";
 import DraftAssistant from "@/components/workspace/DraftAssistant";
 import DocumentDraftBuffer from "@/components/workspace/DocumentDraftBuffer";
@@ -137,7 +138,7 @@ export default function DocumentEditor() {
     try {
       const r = await api.post<{ value: string; ai_used: boolean }>(`/documents/${docId}/generate/${key}`);
       setValues((v) => ({ ...v, [key]: r.value }));
-      if (!r.ai_used) setError("API 키가 없어 기본 문장 틀로 생성했습니다. (OPENAI_API_KEY 설정 시 AI 작성)");
+      setError("기본 문장 틀을 적용했습니다. 외부 AI 작성은 전송 내용을 확인한 후 사용할 수 있습니다.");
     } finally {
       setBusy(null);
     }
@@ -235,9 +236,9 @@ export default function DocumentEditor() {
                     )}
                   </div>
                   {k === "work_summary" && doc.template_kind !== "custom" && (
-                    <Button size="sm" variant="secondary" className="mt-2" onClick={() => generate(k)} loading={busy === k}>
-                      ✦ AI로 다시 작성
-                    </Button>
+                    <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => generate(k)} loading={busy === k}>기본 문장 적용</Button>
+                      <AiConsentAction<{ value: string; ai_used: boolean }> key={docId} tool={{ operation: "summary", target_id: Number(docId) }} label="AI로 다시 작성" onResult={r => { setValues(v => ({ ...v, [k]: r.value })); setError(r.ai_used ? "" : "AI 응답을 받지 못해 기본 문장으로 제안했습니다."); }} />
+                    </div>
                   )}
                 </Field>
               );

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import AiConsentAction from "@/components/AiConsentAction";
 import OrganizationLibrary from "@/components/OrganizationLibrary";
 import { FavoriteButton, useFavorites } from "@/components/TemplateExtras";
 import { useEffect, useMemo, useState } from "react";
@@ -16,6 +17,7 @@ type Preview = { title: string; pages: PreviewPage[]; output_format: "hwpx" | "x
 export default function TemplatesPage() {
   const [items, setItems] = useState<Template[] | null>(null);
   const [q, setQ] = useState("");
+  const [aiMatches, setAiMatches] = useState<{ query: string; templates: Template[] } | null>(null);
   const [section, setSection] = useState("common");
   const [admin, setAdmin] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -62,12 +64,14 @@ export default function TemplatesPage() {
 
       <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="양식 구분">{[["common", "공통 양식"], ["organization", "기관·기업 지정 양식"], ["private", "내 양식"]].map(([key, label]) => <button key={key} role="tab" aria-selected={section === key} onClick={() => setSection(key)} className={`rounded-lg px-4 py-2 text-sm ${section === key ? "bg-primary text-white" : "bg-white border border-line"}`}>{label}</button>)}</div>
       <ErrorText>{loadError}</ErrorText>
+      {aiMatches?.query === q && <Card className="mb-4 p-4"><h2 className="font-semibold">AI 검색 결과</h2><p className="text-xs text-muted">검색 가능한 양식 중 최대 100개를 비교합니다.</p><div className="mt-2 flex flex-wrap gap-3">{aiMatches.templates.length ? aiMatches.templates.map(t => t.kind === "builtin" ? <Button key={t.id} size="sm" variant="secondary" onClick={() => showPreview(t)}>{t.name} 미리보기</Button> : <Link key={t.id} href={`/templates/${t.id}`} className="text-sm text-primary">{t.name}</Link>) : <p>관련 양식이 없습니다.</p>}</div></Card>}
       <ErrorText>{favorites.error}</ErrorText>
       {section === "organization" && <OrganizationLibrary items={items} admin={admin} favorites={favorites} />}
       {section === "common" && <Card className="mb-6">
         <CardHeader title="서비스 기본 양식" desc="계약 과정에서 자주 요구되는 서류 — 이름이 달라도(착수신고서, 준공계 …) 찾아집니다." />
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="양식 이름 검색" className="max-w-xs" />
+          <AiConsentAction<{ templates: Template[] }> key={q} tool={{ operation: "search", query: q }} label="AI 양식 검색 · 전송 확인" disabled={!q.trim()} onResult={r => setAiMatches({ query: q, templates: r.templates })} />
           {cats.map((c) => (
             <button
               key={c}

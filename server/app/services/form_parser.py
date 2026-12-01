@@ -78,6 +78,9 @@ def analyze_pdf(path: Path) -> dict:
 
 
 def analyze(path: Path, file_type: str) -> dict:
+    from app.core.config import settings
+    from app.services.upload_validation import validate_upload
+    validate_upload(path.read_bytes(), file_type, max_file=settings.MAX_UPLOAD_MB * 1024 * 1024)
     if file_type == "docx":
         return analyze_docx(path)
     if file_type == "pdf":

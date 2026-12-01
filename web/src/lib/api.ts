@@ -74,7 +74,7 @@ const aiRequests = new Map<string, Promise<unknown>>();
 
 function post<T>(path: string, body?: unknown): Promise<T> {
   const serialized = body === undefined ? undefined : JSON.stringify(body);
-  const isAI = /\/(analyze|suggest|propose)$|\/generate\//.test(path);
+  const isAI = /\/(analyze|suggest|propose)$|\/generate\/|^\/ai-tools\/run$/.test(path);
   const identity = path + "\n" + serialized;
   if (isAI && aiRequests.has(identity)) return aiRequests.get(identity) as Promise<T>;
   const pending = request(path, { method: "POST", body: serialized }).then(response => response.json() as Promise<T>);

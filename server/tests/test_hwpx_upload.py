@@ -130,7 +130,8 @@ class HwpxUploadTests(unittest.TestCase):
                 def convert(_source, destination, _format):
                     destination.write_bytes(payload)
                 with patch('app.services.hancom.convert', side_effect=convert) as converter:
-                    hwp = client.post('/api/v1/templates/upload', headers=headers, files={'file': ('old.hwp', bytes.fromhex('D0CF11E0A1B11AE1') + b'fixture', 'application/x-hwp')})
+                    from tests.test_notice_files import hwp_notice
+                    hwp = client.post('/api/v1/templates/upload', headers=headers, files={'file': ('old.hwp', hwp_notice(), 'application/x-hwp')})
                     self.assertEqual(hwp.status_code, 200, hwp.text)
                     self.assertTrue(converter.called)
                 tid = hwp.json()['template']['id']

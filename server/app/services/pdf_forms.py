@@ -21,6 +21,8 @@ def validate_locations(template, source=None):
     source = source or resolve(template)
     if not source or not source.is_file():
         raise HTTPException(409, "원본 PDF가 없습니다. 다시 등록해 주세요.")
+    from app.services.upload_validation import validate_upload
+    validate_upload(source.read_bytes(), 'pdf', max_file=settings.MAX_UPLOAD_MB * 1024 * 1024)
     with pymupdf.open(source) as doc:
         for page in doc:
             if page.rotation or any(a.type[0] == pymupdf.PDF_ANNOT_REDACT for a in (page.annots() or [])):

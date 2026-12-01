@@ -165,6 +165,8 @@ def extract_notice(data, filename, include_pages=False):
     if extension not in ('.pdf','.txt','.hwp','.hwpx','.docx'):
         fail('PDF·한글(HWP/HWPX)·Word(DOCX)·UTF-8 TXT 파일을 사용하세요.')
     try:
+        from app.services.upload_validation import validate_upload
+        validate_upload(data, extension, max_file=MAX_FILE)
         pages=None;warning=''
         if extension=='.pdf':
             import pymupdf
